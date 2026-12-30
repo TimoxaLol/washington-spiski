@@ -1,18 +1,19 @@
-// All sets of «Четыре года» built once. homeNight is the same flat as home (different light/BG
-// preset applied per shot in scene.js). Every set exposes { group, update(sec, shot) }.
-import { makeCemetery } from './set_cemetery.js';
-import { makeHome } from './set_home.js';
-import { makeClinic } from './set_clinic.js';
-import { makeWedding } from './set_wedding.js';
-import { makeTunnel } from './set_tunnel.js';
-import { makeCamp } from './set_camp.js';
+// v2 "painted dioramas": six deep 3D sets that host the 2D cast cards.
+// hqNight is the same headquarters room as hq under a different light/BG preset (applied per shot).
+// Every set exposes { group, update(sec, shot) }.
+import { makeHQ } from './set_hq.js';
+import { makeMess } from './set_mess.js';
+import { makeBrit } from './set_brit.js';
+import { makeVault } from './set_vault.js';
+import { makeRiver } from './set_river.js';
+import { makeCampExt } from './set_campext.js';
 
 export function makeSets() {
-  const cemetery = makeCemetery();
-  const home = makeHome();
-  const clinic = makeClinic();
-  const wedding = makeWedding();
-  const tunnel = makeTunnel();
-  const camp = makeCamp();
-  return { cemetery, home, homeNight: home, clinic, wedding, tunnel, camp, campNight: camp };
+  const hq = makeHQ();
+  const mess = makeMess();
+  const brit = makeBrit();
+  const vault = makeVault();
+  const river = makeRiver();
+  const campExt = makeCampExt();
+  return { hq, hqNight: hq, mess, brit, vault, river, campExt };
 }

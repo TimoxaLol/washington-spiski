@@ -67,113 +67,101 @@ function gradBg(stops, radial = false) {
   return mkTex(c, { repeat: false });
 }
 const BG = {
-  cemetery: gradBg([[0, '#0a0f1c'], [0.5, '#141c2e'], [1, '#070a12']]),
-  home: gradBg([[0, '#f6e2c4'], [1, '#7a5a3c']]),
-  homeNight: gradBg([[0, '#0e1326'], [1, '#05060c']]),
-  clinic: gradBg([[0, '#e8f2f2'], [1, '#9ab0ac']]),
-  wedding: gradBg([[0, '#1f1448'], [0.28, '#6a3462'], [0.54, '#e2744c'], [0.78, '#ffc070'], [1, '#b86e34']]),
-  tunnel: gradBg([[0, '#fff2d6'], [0.1, '#ffd68c'], [0.26, '#8a5cff'], [0.6, '#2a1e6a'], [1, '#06040f']], true),
-  camp: gradBg([[0, '#141e3a'], [0.45, '#2e2840'], [0.75, '#1c1418'], [1, '#090608']]),
-  campNight: gradBg([[0, '#060a18'], [0.5, '#101a30'], [1, '#04060c']]),
+  hq: gradBg([[0, '#1c2a2c'], [0.5, '#141c1c'], [1, '#070808']]),
+  hqNight: gradBg([[0, '#0a1424'], [0.5, '#0c1018'], [1, '#040508']]),
+  mess: gradBg([[0, '#2a1c14'], [0.5, '#1a100c'], [1, '#080504']]),
+  brit: gradBg([[0, '#2a0e14'], [0.5, '#180a0e'], [1, '#070406']]),
+  vault: gradBg([[0, '#0c1626'], [0.5, '#0a0e18'], [1, '#030408']]),
+  river: gradBg([[0, '#2a2a66'], [0.3, '#8a4a6a'], [0.55, '#e8804a'], [0.8, '#ffc070'], [1, '#1a1c3a']]),
+  campExt: gradBg([[0, '#060c20'], [0.5, '#0c1630'], [1, '#04060e']]),
 };
+// Which PMREM environment each set borrows for metal / glass / wet reflections.
+const ENV_FOR = { hq: 'camp', hqNight: 'homeNight', mess: 'camp', brit: 'campNight', vault: 'campNight', river: 'wedding', campExt: 'campNight' };
 
 function applyLight(shot) {
   const set = shot.set, look = shot.look;
   const fx = look[0], fy = look[1], fz = look[2];
-  scene.background = BG[set] || BG.cemetery;
-  scene.environment = ENVS[set] || ENVS.home;
+  scene.background = BG[set] || BG.hq;
+  scene.environment = ENVS[ENV_FOR[set] || set] || ENVS.home;
   pA.intensity = 0; pB.intensity = 0; pC.intensity = 0;
   pA.distance = 12; pB.distance = 12; pC.distance = 14; pA.decay = pB.decay = pC.decay = 1.7;
   rimL.color.set('#9a7cff'); rimL.intensity = 0.7;
-  let ext = 7;
-  if (set === 'cemetery') {
-    // rainy night: cold moon key from front-left, warm street-lamp practical + cool rim
-    hemi.color.set('#6c7ca6'); hemi.groundColor.set('#161a26'); hemi.intensity = 0.62;
-    key.color.set('#a8c0f0'); key.intensity = 1.55;
-    key.position.set(fx - 3.4, fy + 5.6, fz + 4.6); key.target.position.set(fx, fy - 0.1, fz); key.target.updateMatrixWorld();
-    rimL.color.set('#ffb060'); rimL.intensity = 1.1;
-    rimL.position.set(fx - 2.4, fy + 2.6, fz - 2.2); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
-    pA.color.set('#ffb25c'); pA.position.set(-1.1, 3.05, -0.75); pA.intensity = 34; pA.distance = 11; pA.decay = 1.6;
-    pB.color.set('#5a7cff'); pB.position.set(2.4, 2.6, 1.8); pB.intensity = 7; pB.distance = 9; pB.decay = 1.8;
-    ext = 6.5;
-  } else if (set === 'home') {
-    // warm daylight flat: soft window sun from the back-left, warm pendant fill
-    hemi.color.set('#fff0d6'); hemi.groundColor.set('#725a48'); hemi.intensity = 0.86;
-    key.color.set('#ffe2b4'); key.intensity = 2.25;
-    key.position.set(fx - 3.2, fy + 4.2, fz + 5.4); key.target.position.set(fx, fy - 0.15, fz); key.target.updateMatrixWorld();
-    rimL.color.set('#ffd2a0'); rimL.intensity = 0.78;
-    rimL.position.set(fx + 3.2, fy + 3.0, fz - 3.6); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
-    pA.color.set('#ffd9a2'); pA.position.set(-1.3, 2.0, -2.35); pA.intensity = 11; pA.distance = 7; pA.decay = 1.7;
-    pB.color.set('#fff0d0'); pB.position.set(1.25, 1.2, -2.1); pB.intensity = 4; pB.distance = 4; pB.decay = 1.8;
-    ext = 6.6;
-  } else if (set === 'homeNight') {
-    // evening flat: cool blue TV glow + one warm pendant pool
-    hemi.color.set('#5a6aa8'); hemi.groundColor.set('#1a1a2a'); hemi.intensity = 0.46;
-    key.color.set('#9ab0f0'); key.intensity = 1.15;
-    key.position.set(fx - 2.6, fy + 4.4, fz + 5.0); key.target.position.set(fx, fy - 0.1, fz); key.target.updateMatrixWorld();
-    rimL.color.set('#5a86ff'); rimL.intensity = 1.05;
-    rimL.position.set(fx + 3.4, fy + 2.8, fz - 3.2); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
-    pA.color.set('#ffc27a'); pA.position.set(0.0, 2.55, -0.7); pA.intensity = 16; pA.distance = 8; pA.decay = 1.6;
-    pB.color.set('#6ad8ff'); pB.position.set(0.52, 1.18, -2.02); pB.intensity = 10; pB.distance = 6; pB.decay = 1.8;
-    ext = 6.6;
-  } else if (set === 'clinic') {
-    // clinic: bright cool fluorescent key, soft fill, light practical at the ceiling panel
-    hemi.color.set('#f2f8ff'); hemi.groundColor.set('#8a948c'); hemi.intensity = 0.98;
-    key.color.set('#f6fbff'); key.intensity = 2.35;
-    key.position.set(fx - 2.0, fy + 5.0, fz + 5.2); key.target.position.set(fx, fy - 0.1, fz); key.target.updateMatrixWorld();
-    rimL.color.set('#cfe8ff'); rimL.intensity = 0.66;
-    rimL.position.set(fx + 3.2, fy + 3.4, fz - 3.4); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
-    pA.color.set('#eaf6ff'); pA.position.set(0.0, 2.62, -1.4); pA.intensity = 20; pA.distance = 8; pA.decay = 1.6;
-    pB.color.set('#c8f0ff'); pB.position.set(-0.6, 1.7, -2.45); pB.intensity = 7; pB.distance = 5; pB.decay = 1.8;
-    ext = 6.2;
-  } else if (set === 'wedding') {
-    // golden hour banquet: warm sun key from front-left, amber window glow behind, chandelier pool
-    hemi.color.set('#d0b0c8'); hemi.groundColor.set('#5a3a3a'); hemi.intensity = 0.76;
-    key.color.set('#ffcf90'); key.intensity = 2.6;
-    key.position.set(fx - 4.2, fy + 4.6, fz + 5.2); key.target.position.set(fx, fy - 0.1, fz); key.target.updateMatrixWorld();
-    rimL.color.set('#ff9a5a'); rimL.intensity = 1.55;
-    rimL.position.set(fx + 2.6, fy + 3.2, fz - 5.6); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
-    pA.color.set('#ffcf7a'); pA.position.set(0.0, 2.66, -1.2); pA.intensity = 26; pA.distance = 11; pA.decay = 1.6;
-    pB.color.set('#ff8a4a'); pB.position.set(0.0, 1.9, -4.1); pB.intensity = 30; pB.distance = 11; pB.decay = 1.6;
-    pC.color.set('#ffe0a8'); pC.position.set(0.9, 1.3, 1.5); pC.intensity = 9; pC.distance = 5; pC.decay = 1.8;
-    ext = 8.2;
-  } else if (set === 'tunnel') {
-    // time tunnel: deep violet hall with cyan and warm point lights down the corridor
-    hemi.color.set('#4a4aa8'); hemi.groundColor.set('#1a1040'); hemi.intensity = 0.82;
-    key.color.set('#a8dcff'); key.intensity = 1.35;
-    key.position.set(fx - 2.5, fy + 3.5, fz + 6.0); key.target.position.set(fx, fy, fz - 3.0); key.target.updateMatrixWorld();
-    rimL.color.set('#ff7ae8'); rimL.intensity = 1.5;
-    rimL.position.set(fx + 3.0, fy + 2.0, fz - 6.0); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
-    pA.color.set('#ffe2a0'); pA.position.set(0.0, 0.2, -14.0); pA.intensity = 40; pA.distance = 22; pA.decay = 1.4;
-    pB.color.set('#6a7aff'); pB.position.set(0.0, 1.8, -3.6); pB.intensity = 16; pB.distance = 10; pB.decay = 1.6;
-    pC.color.set('#86e6ff'); pC.position.set(0.0, -1.4, -7.2); pC.intensity = 14; pC.distance = 12; pC.decay = 1.6;
-    ext = 7;
-  } else if (set === 'camp') {
-    // headquarters marquee in the evening: warm lantern key from the front-right, candle + lantern
-    // pools on the table, a cool blue moon rim from behind-left
-    hemi.color.set('#b0a4c8'); hemi.groundColor.set('#3a2c30'); hemi.intensity = 0.62;
-    key.color.set('#ffd9a4'); key.intensity = 2.15;
-    key.position.set(fx - 2.6, fy + 4.4, fz + 5.0); key.target.position.set(fx, fy - 0.1, fz - 0.6); key.target.updateMatrixWorld();
-    rimL.color.set('#7c9cff'); rimL.intensity = 0.95;
-    rimL.position.set(fx - 3.6, fy + 3.2, fz - 4.2); rimL.target.position.set(fx, fy, fz - 0.6); rimL.target.updateMatrixWorld();
-    pA.color.set('#ffb45a'); pA.position.set(-1.45, 2.35, -1.5); pA.intensity = 24; pA.distance = 10; pA.decay = 1.6;
-    pB.color.set('#ffc070'); pB.position.set(1.7, 1.32, -1.35); pB.intensity = 9; pB.distance = 5; pB.decay = 1.8;
-    pC.color.set('#ff9a4a'); pC.position.set(-2.75, 0.8, 0.25); pC.intensity = 16; pC.distance = 8; pC.decay = 1.7;
-    ext = 7.5;
-  } else if (set === 'campNight') {
-    // moonlit camp: cold blue key from the front-left, a silver-blue rim, warm fire & candle pools
-    hemi.color.set('#6577b0'); hemi.groundColor.set('#121826'); hemi.intensity = 0.5;
-    key.color.set('#a8c2ff'); key.intensity = 1.85;
-    key.position.set(fx - 3.4, fy + 5.6, fz + 4.8); key.target.position.set(fx, fy - 0.1, fz - 0.6); key.target.updateMatrixWorld();
-    rimL.color.set('#ffb060'); rimL.intensity = 0.95;
-    rimL.position.set(fx + 3.0, fy + 2.6, fz - 3.6); rimL.target.position.set(fx, fy, fz - 0.4); rimL.target.updateMatrixWorld();
-    pA.color.set('#ffb45a'); pA.position.set(-1.5, 2.2, -1.5); pA.intensity = 9; pA.distance = 7; pA.decay = 1.7;
-    pB.color.set('#ffc070'); pB.position.set(1.72, 1.3, -1.35); pB.intensity = 8; pB.distance = 5; pB.decay = 1.8;
-    pC.color.set('#ff9442'); pC.position.set(-2.75, 0.85, 0.25); pC.intensity = 26; pC.distance = 9; pC.decay = 1.6;
-    ext = 7.5;
+  let ext = 8;
+  if (set === 'hq' || set === 'hqNight') {
+    const night = set === 'hqNight';
+    // hq: candlelit evening room — warm key from front-left, dusk window cool fill from the back-right,
+    // chandelier + candelabra pools over the table, a faint fire-warm bounce on the right wall.
+    hemi.color.set(night ? '#4a64a0' : '#a89e9a'); hemi.groundColor.set(night ? '#141a28' : '#3a2c24'); hemi.intensity = night ? 0.52 : 0.62;
+    key.color.set(night ? '#9ab4f0' : '#ffd8a4'); key.intensity = night ? 1.45 : 2.0;
+    key.position.set(fx - 3.4, fy + 5.0, fz + 5.2); key.target.position.set(fx, fy - 0.1, fz - 0.4); key.target.updateMatrixWorld();
+    rimL.color.set(night ? '#6a8aff' : '#ffb468'); rimL.intensity = night ? 1.2 : 0.95;
+    rimL.position.set(fx + 3.6, fy + 2.8, fz - 4.2); rimL.target.position.set(fx, fy, fz - 0.4); rimL.target.updateMatrixWorld();
+    pA.color.set('#ffb050'); pA.position.set(0, 2.5, -1.45); pA.intensity = night ? 34 : 26; pA.distance = 12; pA.decay = 1.55;
+    pB.color.set('#ffc478'); pB.position.set(2.3, 1.25, -1.6); pB.intensity = 10; pB.distance = 6; pB.decay = 1.8;
+    pC.color.set('#6a94ff'); pC.position.set(2.95, 2.3, -3.9); pC.intensity = night ? 26 : 14; pC.distance = 10; pC.decay = 1.6;
+    ext = 8.4;
+  } else if (set === 'mess') {
+    // tavern at night: roaring fireplace (orange, back-left) + hanging lantern over the oak table,
+    // warm key from the front-right, cold night window rim from back-right.
+    hemi.color.set('#8a705e'); hemi.groundColor.set('#241812'); hemi.intensity = 0.58;
+    key.color.set('#ffc98c'); key.intensity = 1.9;
+    key.position.set(fx + 2.8, fy + 4.8, fz + 5.4); key.target.position.set(fx, fy - 0.1, fz - 0.4); key.target.updateMatrixWorld();
+    rimL.color.set('#6a8ce0'); rimL.intensity = 1.0;
+    rimL.position.set(fx + 2.6, fy + 2.8, fz - 4.4); rimL.target.position.set(fx, fy, fz - 0.4); rimL.target.updateMatrixWorld();
+    pA.color.set('#ff8a3a'); pA.position.set(-2.25, 0.9, -3.2); pA.intensity = 44; pA.distance = 11; pA.decay = 1.5;
+    pB.color.set('#ffc070'); pB.position.set(0.35, 2.25, -1.25); pB.intensity = 26; pB.distance = 10; pB.decay = 1.55;
+    pC.color.set('#ff9a4a'); pC.position.set(2.5, 2.1, -3.9); pC.intensity = 12; pC.distance = 8; pC.decay = 1.7;
+    ext = 8.4;
+  } else if (set === 'brit') {
+    // British command: grand crimson room — warm key from front-left, candelabra & chandelier pools,
+    // cold moon-blue window on the right, cool rim behind-left.
+    hemi.color.set('#a08a98'); hemi.groundColor.set('#2e1c20'); hemi.intensity = 0.6;
+    key.color.set('#ffd2a0'); key.intensity = 2.05;
+    key.position.set(fx - 3.4, fy + 5.0, fz + 5.2); key.target.position.set(fx, fy - 0.1, fz - 0.4); key.target.updateMatrixWorld();
+    rimL.color.set('#ffb460'); rimL.intensity = 1.05;
+    rimL.position.set(fx - 3.6, fy + 3.0, fz - 4.2); rimL.target.position.set(fx, fy, fz - 0.4); rimL.target.updateMatrixWorld();
+    pA.color.set('#ffb85c'); pA.position.set(0, 2.6, -1.4); pA.intensity = 32; pA.distance = 12; pA.decay = 1.55;
+    pB.color.set('#6a8cff'); pB.position.set(3.45, 2.3, -3.9); pB.intensity = 30; pB.distance = 11; pB.decay = 1.55;
+    pC.color.set('#ffc070'); pC.position.set(1.4, 1.2, -1.5); pC.intensity = 10; pC.distance = 6; pC.decay = 1.8;
+    ext = 8.6;
+  } else if (set === 'vault') {
+    // cellar: cold blue moonlight through the iron gate (back-left) vs. warm torch pools on the stone;
+    // the safe interior stays dim and empty in contrast.
+    hemi.color.set('#4a5a8c'); hemi.groundColor.set('#14161e'); hemi.intensity = 0.48;
+    key.color.set('#9ab8ff'); key.intensity = 1.35;
+    key.position.set(fx - 3.6, fy + 5.2, fz + 5.0); key.target.position.set(fx, fy - 0.1, fz - 0.4); key.target.updateMatrixWorld();
+    rimL.color.set('#ffa050'); rimL.intensity = 1.15;
+    rimL.position.set(fx + 3.2, fy + 2.6, fz - 4.0); rimL.target.position.set(fx, fy, fz - 0.4); rimL.target.updateMatrixWorld();
+    pA.color.set('#ff8a3a'); pA.position.set(-1.15, 2.3, -3.9); pA.intensity = 34; pA.distance = 10; pA.decay = 1.55;
+    pB.color.set('#ff9a44'); pB.position.set(4.05, 2.3, -3.9); pB.intensity = 26; pB.distance = 9; pB.decay = 1.6;
+    pC.color.set('#5a8aff'); pC.position.set(-3.7, 2.5, -3.4); pC.intensity = 40; pC.distance = 12; pC.decay = 1.5;
+    ext = 8.6;
+  } else if (set === 'river') {
+    // dusk on the bluff: low orange sun from the far bank (front-left backlight), violet sky fill,
+    // warm lantern/candle pool on the campaign table.
+    hemi.color.set('#a890c0'); hemi.groundColor.set('#2a2434'); hemi.intensity = 0.66;
+    key.color.set('#ffb070'); key.intensity = 2.1;
+    key.position.set(fx - 6.0, fy + 5.0, fz + 2.5); key.target.position.set(fx, fy - 0.1, fz + 1.5); key.target.updateMatrixWorld();
+    rimL.color.set('#ff9a60'); rimL.intensity = 1.6;
+    rimL.position.set(fx + 1.0, fy + 3.6, fz - 8.0); rimL.target.position.set(fx, fy, fz); rimL.target.updateMatrixWorld();
+    pA.color.set('#ffc070'); pA.position.set(1.28, 1.25, 0.36); pA.intensity = 14; pA.distance = 6; pA.decay = 1.7;
+    pB.color.set('#ffb060'); pB.position.set(-1.55, 1.3, 0.2); pB.intensity = 8; pB.distance = 5; pB.decay = 1.8;
+    pC.color.set('#8a9cff'); pC.position.set(0, 2.0, -5.5); pC.intensity = 16; pC.distance = 16; pC.decay = 1.4;
+    ext = 9;
+  } else if (set === 'campExt') {
+    // night camp: cold moon key from the front-left, warm fire + tent-doorway pools, orange rim.
+    hemi.color.set('#5a72b4'); hemi.groundColor.set('#0e1626'); hemi.intensity = 0.52;
+    key.color.set('#a6c2ff'); key.intensity = 1.75;
+    key.position.set(fx - 3.6, fy + 5.8, fz + 5.2); key.target.position.set(fx, fy - 0.1, fz - 1.5); key.target.updateMatrixWorld();
+    rimL.color.set('#ffa860'); rimL.intensity = 1.15;
+    rimL.position.set(fx + 3.4, fy + 2.8, fz - 4.6); rimL.target.position.set(fx, fy, fz - 1.2); rimL.target.updateMatrixWorld();
+    pA.color.set('#ff9038'); pA.position.set(3.15, 0.9, -3.5); pA.intensity = 46; pA.distance = 12; pA.decay = 1.5;
+    pB.color.set('#ffc070'); pB.position.set(0.1, 1.6, -2.5); pB.intensity = 22; pB.distance = 9; pB.decay = 1.6;
+    pC.color.set('#6a88ff'); pC.position.set(-4.8, 2.6, -6.2); pC.intensity = 14; pC.distance = 12; pC.decay = 1.6;
+    ext = 9.5;
   }
   const sc = key.shadow.camera;
-  sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 0.5; sc.far = 42;
+  sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 0.5; sc.far = 46;
   sc.updateProjectionMatrix();
 }
 
