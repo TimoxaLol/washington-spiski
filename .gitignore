@@ -1,0 +1,14 @@
+node_modules/
+mix_raw.wav
+voice*.wav
+whisper*.json
+preview/
+chunks/
+checks/
+c*.mp4
+*.mp4
+__pycache__/
+
+bin/
+out/
+preview_cloud/

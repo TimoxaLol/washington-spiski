@@ -1,0 +1,135 @@
+name: washington_spiski — QA + 20-way render + C++ encode + release
+
+# Every push to main (and every manual dispatch) runs the whole pipeline in GitHub Actions:
+#   qa (5 min)  ──┐
+#                 ├─► assemble (C++: concat copy + mux, final QA, release "latest")  ≈ 12-14 min total
+#   render x20  ──┘    each runner renders its cost-balanced frame range, then 2-pass x264-encodes
+#                      its own chunk at the final bitrate IN PARALLEL (no central re-encode).
+# mode=qa runs only QA; mode=render skips the QA gate; push runs full.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'full = QA || render -> assemble -> release; qa = QA only; render = render + assemble + release'
+        required: true
+        default: 'full'
+        type: choice
+        options: [full, qa, render]
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  qa:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'render'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: QA sample frames + luminance/caption pixel checks (preview.mjs)
+        run: |
+          mkdir -p preview
+          node preview.mjs > preview/audit.log 2>&1 || { cat preview/audit.log; exit 1; }
+          tail -n 3 preview/audit.log | cut -c1-1500
+      - name: Full timeline geometry, camera & script audit
+        run: node audit_full.mjs
+      - name: Caption font check (Montserrat Black 900, all captions fit)
+        run: node capqa.mjs
+      - name: Word-synced caption logic check
+        run: node caption_qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: washington-spiski-qa-frames
+          path: |
+            preview/*.png
+            preview/audit.log
+          retention-days: 5
+
+  render:
+    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'qa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Plan cost-balanced chunk ${{ matrix.chunk }} / 20
+        id: plan
+        run: |
+          read START END < <(bin/pipeline plan ${{ matrix.chunk }} 20 pipeline/pipeline.cfg)
+          echo "start=$START" >> "$GITHUB_OUTPUT"
+          echo "end=$END" >> "$GITHUB_OUTPUT"
+          echo "chunk ${{ matrix.chunk }}: frames [$START, $END) = $((END - START)) frames"
+      - name: Render frames (SwiftShader WebGL, 1080x1920 JPEG 0.95) + per-frame timing
+        run: |
+          C=$(printf 'c%02d' ${{ matrix.chunk }})
+          echo "CHUNK_NAME=$C" >> "$GITHUB_ENV"
+          node render.mjs ${{ steps.plan.outputs.start }} ${{ steps.plan.outputs.end }} frames "$C.timing"
+      - name: Encode chunk (2-pass x264 slow at the final bitrate, parallel across runners)
+        run: |
+          bin/pipeline encode frames pipeline/pipeline.cfg "$CHUNK_NAME.mp4" $(( ${{ steps.plan.outputs.end }} - ${{ steps.plan.outputs.start }} ))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: |
+            c*.mp4
+            c*.timing
+          retention-days: 3
+
+  assemble:
+    needs: [qa, render]
+    if: always() && needs.render.result == 'success' && (needs.qa.result == 'success' || needs.qa.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          browser: 'false'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          path: chunks
+          merge-multiple: true
+      - name: Assemble final MP4 (C++ verify chunks, concat copy, mux voice+SFX, size/frames check)
+        run: bin/pipeline assemble chunks pipeline/pipeline.cfg washington_spiski_final.mp4
+      - name: Final QA (C++ ffprobe, black/freeze detect, loudness, contact sheet)
+        run: bin/pipeline finalqa washington_spiski_final.mp4 pipeline/pipeline.cfg checks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: washington-spiski-final
+          path: |
+            washington_spiski_final.mp4
+            checks/final_contact_sheet.png
+          retention-days: 7
+      - name: Publish to rolling GitHub Release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create latest -R "$GITHUB_REPOSITORY" --prerelease --title "Latest render" --notes "Auto-published by the pipeline workflow."
+          gh release upload latest -R "$GITHUB_REPOSITORY" washington_spiski_final.mp4 checks/final_contact_sheet.png --clobber
+      - name: Calibrate per-frame cost profile for the next render
+        run: |
+          if bin/pipeline merge-timings chunks pipeline/pipeline.cfg /tmp/costs_new.txt; then
+            if [ -f /tmp/costs_new.txt ] && ! cmp -s /tmp/costs_new.txt pipeline/costs.txt; then
+              cp /tmp/costs_new.txt pipeline/costs.txt
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add pipeline/costs.txt
+              git commit -m "Calibrate per-frame render costs from timings [skip ci]"
+              git push || echo "::warning::cost profile push failed (continuing)"
+            fi
+          else
+            echo "::warning::timing merge failed (continuing)"
+          fi

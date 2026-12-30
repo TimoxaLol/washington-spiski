@@ -1,0 +1,40 @@
+name: Pipeline toolchain
+description: Build the C++ pipeline binary, install node deps, cached Playwright Chromium and cached static ffmpeg/ffprobe
+inputs:
+  browser:
+    description: 'install npm deps + Playwright Chromium (needed by qa and render jobs)'
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Build C++ pipeline (tools/pipeline.cpp)
+      shell: bash
+      run: |
+        mkdir -p bin
+        g++ -O2 -std=c++17 -o bin/pipeline tools/pipeline.cpp
+        bin/pipeline selftest
+    - name: Node dependencies
+      if: inputs.browser == 'true'
+      shell: bash
+      run: npm ci --no-audit --no-fund
+    - name: Cache Playwright Chromium
+      if: inputs.browser == 'true'
+      id: pw-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: pw-chromium-1.50.1-v1
+    - name: Install Playwright Chromium
+      if: inputs.browser == 'true' && steps.pw-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright-core install chromium
+    - name: Install ffmpeg + ffprobe
+      shell: bash
+      run: |
+        if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        fi
+        ffmpeg -version | head -1
+        ffprobe -version | head -1
