@@ -4,7 +4,7 @@
 import * as THREE from './lib/three.module.js';
 import { cvs, mkTex, rng, canvasMat, std, basic, gplane, meshPlane, blotch, speck, grp, box, cyl, sph, torus, cone, plane, STR, FONT } from './diorama.js';
 import { paintPlanks, paintWood, paintPlaster, paintStone, paintCanvasCloth, paintList, paintWindowDusk } from './diorama.js';
-import { candlestick, candelabra, lanternProp, mug, bottle, plate, barrel, crate, candle, flicker, chair, MAT } from './props1776.js';
+import { candlestick, candelabra, lanternProp, mug, bottle, plate, barrel, crate, candle, flicker, chair, quillInk, crossedSabers, MAT } from './props1776.js';
 
 function paintMessWall(g, w, h) {
   paintPlaster(g, w, h, { tint: [150, 124, 92], seed: 511 });
@@ -88,7 +88,7 @@ export function makeMess() {
   for (let i = 0; i < 2; i++) { const rod = cyl(0.016, 0.016, 1.1, 6, MAT.iron()); rod.position.set(FX + 1.05 + i * 0.1, 0.6, ZB + 0.72); rod.rotation.z = 0.12 - i * 0.05; g.add(rod); }
   // wall plaque above mantel (crossed swords + tankard shelf)
   const plaque = box(0.95, 0.28, 0.07, beamMat); plaque.position.set(FX, 2.45, ZB + 0.57); g.add(plaque);
-  for (const sx of [-1, 1]) { const sw = box(0.045, 0.72, 0.02, std('#c4cad6', 0.28, 0.9)); sw.position.set(FX + sx * 0.16, 2.55, ZB + 0.62); sw.rotation.z = sx * 0.62; g.add(sw); const hl = sph(0.05, 8, 6, MAT.brass()); hl.position.set(FX - sx * 0.12, 2.28, ZB + 0.64); g.add(hl); }
+  g.add(crossedSabers(FX, 2.74, ZB + 0.62, { len: 0.64, spread: 0.15, tilt: 0.6 }));
 
   // ---------------- mullioned window (back-right) with night camp ----------------
   const WX = 2.5, WY = 2.2, WW = 1.55, WH = 1.55;
@@ -151,6 +151,7 @@ export function makeMess() {
   const listP = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.48), new THREE.MeshStandardMaterial({ map: mkTex(listC, { repeat: false }), roughness: 0.86, side: THREE.DoubleSide })); listP.rotation.x = -Math.PI / 2; listP.rotation.z = -0.25; listP.position.set(-0.02, topY + 0.016, TZ - 0.16); items.add(listP);
   const plateC = candelabra(-2.95, topY, TZ - 0.2, 3, { h: 0.18 }); items.add(plateC.grp);
   const cs = candlestick(2.42, topY, TZ + 0.08, { h: 0.2 }); items.add(cs.grp);
+  items.add(quillInk(0.92, topY, TZ + 0.36, { scale: 0.9, ry: -0.35 }).grp);
   g.add(items);
   // stools around the table ends
   g.add(chair(-3.15, -1.85, 1.4)); g.add(chair(3.25, -1.7, -1.3));

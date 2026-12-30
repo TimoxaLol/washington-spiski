@@ -4,7 +4,7 @@
 import * as THREE from './lib/three.module.js';
 import { cvs, mkTex, rng, canvasMat, std, basic, gplane, meshPlane, blotch, speck, grp, box, cyl, sph, torus, cone, plane, STR, FONT } from './diorama.js';
 import { paintPlanks, paintWood, paintCanvasCloth, paintPlaster, paintCarpet, paintFlagUS, paintPortrait, paintWindowDusk, paintMap, paintList, paintStone } from './diorama.js';
-import { candlestick, candelabra, lanternProp, bookStack, hourglass, chair, candle, flicker, musket, MAT } from './props1776.js';
+import { candlestick, candelabra, lanternProp, bookStack, hourglass, chair, candle, flicker, musket, quillInk, crossedSabers, MAT } from './props1776.js';
 
 function paintGreenWall(g, w, h) { paintPlaster(g, w, h, { tint: [58, 76, 74], seed: 411 }); }
 function paintPanels(g, w, h) {
@@ -89,11 +89,11 @@ export function makeHQ() {
   // ---------------- Thirteen Stars flag (back-left) on a pole ----------------
   const flagC = (() => { const [c, q] = cvs(560, 400); paintFlagUS(q, 560, 400); return c; })();
   const flagMat = new THREE.MeshStandardMaterial({ map: mkTex(flagC, { repeat: false }), roughness: 0.86, side: THREE.DoubleSide, transparent: true, alphaTest: 0.3 });
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 1.54), flagMat); flag.position.set(-1.45, 2.34, ZB + 0.14); flag.rotation.z = 0.012; flag.castShadow = true; g.add(flag);
-  const fpole = cyl(0.035, 0.035, 2.6, 8, beamMat); fpole.rotation.z = Math.PI / 2; fpole.position.set(-1.45, 3.17, ZB + 0.14); g.add(fpole);
-  for (const sx of [-1, 1]) { const fin = sph(0.075, 10, 8, MAT.brass()); fin.position.set(-1.45 + sx * 1.33, 3.17, ZB + 0.14); g.add(fin); }
-  // crossed sabers under the flag
-  for (const sx of [-1, 1]) { const sab = box(0.05, 1.0, 0.02, std('#c8ccd8', 0.24, 0.92)); sab.position.set(-1.45, 1.98, ZB + 0.15); sab.rotation.z = sx * 0.72; g.add(sab); const hilt = sph(0.07, 8, 6, MAT.brass()); hilt.position.set(-1.45 - sx * 0.34, 1.72, ZB + 0.17); g.add(hilt); }
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.2), flagMat); flag.position.set(-1.72, 2.74, ZB + 0.14); flag.rotation.z = 0.012; flag.castShadow = true; g.add(flag);
+  const fpole = cyl(0.035, 0.035, 2.1, 8, beamMat); fpole.rotation.z = Math.PI / 2; fpole.position.set(-1.72, 3.4, ZB + 0.14); g.add(fpole);
+  for (const sx of [-1, 1]) { const fin = sph(0.075, 10, 8, MAT.brass()); fin.position.set(-1.72 + sx * 1.1, 3.4, ZB + 0.14); g.add(fin); }
+  // crossed sabers mounted on the panelling UNDER the flag (blade + guard + grip + pommel, fully attached)
+  g.add(crossedSabers(-1.72, 1.76, ZB + 0.19, { len: 0.74, spread: 0.2, tilt: 0.66 }));
 
   // ---------------- wall map (centre) & portrait (left) ----------------
   const bigMapC = (() => { const [c, q] = cvs(768, 512); paintMap(q, 768, 512, { seed: 903, title: 'ТЕАТР ВОЙНЫ · 1776', labels: true, paper: '#dfc898' }); return c; })();
@@ -145,7 +145,12 @@ export function makeHQ() {
   const top = box(6.5, 0.11, 1.16, topMat); top.position.set(0, TY - 0.055, TZ); table.add(top);
   const edge = box(6.56, 0.05, 1.22, std('#3c2212', 0.4, 0.05, { envMapIntensity: 0.8 })); edge.position.set(0, TY - 0.115, TZ); table.add(edge);
   const apron = box(6.1, 0.24, 0.07, topMat); apron.position.set(0, TY - 0.24, TZ + 0.5); table.add(apron);
-  for (const dx of [-1.9, -0.65, 0.65, 1.9]) { const inl = box(0.95, 0.13, 0.03, std('#b98a52', 0.45, 0.1)); inl.position.set(dx, TY - 0.24, TZ + 0.54); table.add(inl); const kn = box(0.12, 0.12, 0.04, MAT.brass()); kn.position.set(dx, TY - 0.24, TZ + 0.555); table.add(kn); }
+  // flush drawers in the apron (same wood, thin brass pulls) — nothing floats under the top
+  const drawMat = std('#54301a', 0.46, 0.05, { envMapIntensity: 0.7 });
+  for (const dx of [-1.9, -0.65, 0.65, 1.9]) {
+    const drw = box(0.95, 0.15, 0.022, drawMat); drw.position.set(dx, TY - 0.24, TZ + 0.541); table.add(drw);
+    const pull = torus(0.045, 0.01, MAT.brass(), 6, 12, Math.PI); pull.rotation.x = Math.PI / 2; pull.position.set(dx, TY - 0.22, TZ + 0.56); table.add(pull);
+  }
   for (const sx of [-1, 1]) {
     const leg = grp();
     const upper = box(0.17, 0.3, 0.17, topMat); upper.position.y = TY - 0.29; leg.add(upper);
@@ -174,19 +179,16 @@ export function makeHQ() {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.48), m); p.rotation.x = -Math.PI / 2; p.rotation.z = ry; p.position.set(x, topY + 0.01 + yy, TZ + z); p.receiveShadow = true; p.castShadow = true; lists.add(p);
   }
   // a scroll with red ribbon
-  const scroll = cyl(0.035, 0.035, 0.5, 10, std('#f0e4c4', 0.86)); scroll.rotation.z = Math.PI / 2; scroll.rotation.y = -0.35; scroll.position.set(-0.62, topY + 0.036, TZ + 0.22); lists.add(scroll);
-  const ribbon = torus(0.04, 0.012, std('#9a2428', 0.8), 6, 12); ribbon.rotation.y = Math.PI / 2; ribbon.position.set(-0.5, topY + 0.04, TZ + 0.17); lists.add(ribbon);
+  const scroll = grp(); scroll.position.set(-0.62, topY + 0.036, TZ + 0.22); scroll.rotation.y = -0.35;
+  const sBody = cyl(0.035, 0.035, 0.5, 10, std('#f0e4c4', 0.86)); sBody.rotation.z = Math.PI / 2; scroll.add(sBody);
+  for (const sx of [-1, 1]) { const cap = cyl(0.024, 0.024, 0.016, 10, std('#d6c49c', 0.86)); cap.rotation.z = Math.PI / 2; cap.position.x = sx * 0.253; scroll.add(cap); }
+  const ribbon = torus(0.04, 0.012, std('#9a2428', 0.8), 6, 12); ribbon.rotation.y = Math.PI / 2; ribbon.position.x = 0.14; scroll.add(ribbon);
+  lists.add(scroll);
   g.add(lists);
-  // inkwell + quill
-  const ink = grp();
-  const inkB = cyl(0.05, 0.062, 0.075, 14, std('#16161e', 0.18, 0.3, { envMapIntensity: 1.3 })); inkB.position.y = 0.038; ink.add(inkB);
-  const inkR = torus(0.05, 0.01, MAT.brass(), 6, 14); inkR.rotation.x = Math.PI / 2; inkR.position.y = 0.078; ink.add(inkR);
-  const qv = grp(); const shaft = cyl(0.007, 0.011, 0.42, 6, std('#e8e0cc', 0.8)); shaft.position.y = 0.21; qv.add(shaft);
-  const feather = sph(0.085, 10, 8, std('#f4efe2', 0.82)); feather.scale.set(0.38, 1.9, 0.1); feather.position.set(0.015, 0.4, 0); qv.add(feather);
-  qv.position.set(0.03, 0.05, 0); qv.rotation.z = -0.42; qv.rotation.x = 0.2; ink.add(qv);
-  ink.position.set(-0.86, topY, TZ - 0.18); g.add(ink);
+  // inkwell + feathered quill
+  const qk = quillInk(-0.86, topY, TZ - 0.18, { scale: 0.85, ry: 0.3 }); g.add(qk.grp);
   // candelabra (3-arm) left of centre + single candlestick right
-  const cd1 = candelabra(-0.25, topY, TZ - 0.28, 3, { h: 0.22 }); g.add(cd1.grp);
+  const cd1 = candelabra(-1.28, topY, TZ - 0.24, 3, { h: 0.22 }); g.add(cd1.grp);
   const cs1 = candlestick(1.32, topY, TZ - 0.24, { h: 0.24 }); g.add(cs1.grp);
   const cs2 = candlestick(-2.3, topY, TZ - 0.3, { h: 0.18 }); g.add(cs2.grp);
   // brass lantern at the right
@@ -207,14 +209,14 @@ export function makeHQ() {
   g.add((() => { const p = grp(); const m = std('#c8ccd4', 0.25, 0.4, { envMapIntensity: 1.4 }); const base = cyl(0.05, 0.06, 0.02, 12, m); base.position.y = 0.01; p.add(base); const stem = cyl(0.014, 0.02, 0.1, 10, m); stem.position.y = 0.07; p.add(stem); const cup = cyl(0.06, 0.03, 0.11, 12, m); cup.position.y = 0.17; p.add(cup); p.position.set(-1.02, topY, TZ + 0.26); return p; })());
 
   // ---------------- chandelier over the table ----------------
-  const chand = grp(); const ring = torus(0.56, 0.028, MAT.iron(), 8, 28); ring.rotation.x = Math.PI / 2; chand.add(ring);
-  const ring2 = torus(0.3, 0.02, MAT.iron(), 8, 20); ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.16; chand.add(ring2);
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; chand.add(pipe([Math.cos(a) * 0.56, 0, Math.sin(a) * 0.56], [Math.cos(a + 1.2) * 0.3, 0.16, Math.sin(a + 1.2) * 0.3], MAT.iron(), 0.012)); }
-  const chain = cyl(0.018, 0.018, 1.3, 6, MAT.iron()); chain.position.y = 0.66; chand.add(chain);
-  const hub = sph(0.07, 10, 8, MAT.iron()); hub.position.y = 0.18; chand.add(hub);
+  const chand = grp(); const ring = torus(0.52, 0.028, MAT.iron(), 8, 28); ring.rotation.x = Math.PI / 2; chand.add(ring);
+  const ring2 = torus(0.28, 0.02, MAT.iron(), 8, 20); ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.15; chand.add(ring2);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; chand.add(pipe([Math.cos(a) * 0.52, 0, Math.sin(a) * 0.52], [Math.cos(a + 1.2) * 0.28, 0.15, Math.sin(a + 1.2) * 0.28], MAT.iron(), 0.012)); }
+  const chain = cyl(0.018, 0.018, 1.8, 6, MAT.iron()); chain.position.y = 0.85; chand.add(chain);
+  const hub = sph(0.07, 10, 8, MAT.iron()); hub.position.y = 0.17; chand.add(hub);
   const chFl = [];
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const x = Math.cos(a) * 0.56, z = Math.sin(a) * 0.56; const cup = cyl(0.055, 0.03, 0.04, 10, MAT.brass()); cup.position.set(x, 0.045, z); chand.add(cup); const c = candle(x, 0.06, z, 0.16, 0.026, { flame: '#ffb040' }); chand.add(c.grp); chFl.push(c.flame); }
-  chand.position.set(0, 2.86, TZ - 0.1); g.add(chand);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const x = Math.cos(a) * 0.52, z = Math.sin(a) * 0.52; const cup = cyl(0.055, 0.03, 0.04, 10, MAT.brass()); cup.position.set(x, 0.04, z); chand.add(cup); const c = candle(x, 0.055, z, 0.13, 0.026, { flame: '#ffb040' }); chand.add(c.grp); chFl.push(c.flame); }
+  chand.position.set(0, 2.18, TZ - 0.1); g.add(chand);
 
   // ---------------- furniture: chairs, globe, chest, crates, bench ----------------
   g.add(chair(-3.15, -2.55, 1.25, { cushion: '#7a2028' }));

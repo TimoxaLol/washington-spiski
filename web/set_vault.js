@@ -65,7 +65,7 @@ export function makeVault() {
   for (const [x, y, len] of [[-0.4, 3.2, 1.2], [0.25, 3.0, 0.8], [2.9, 3.4, 1.0]]) { const ch = cyl(0.022, 0.022, len, 6, MAT.iron()); ch.position.set(x, y - len / 2, ZB + 0.35); g.add(ch); const hk = torus(0.07, 0.02, MAT.iron(), 6, 12, Math.PI * 1.4); hk.position.set(x, y - len - 0.04, ZB + 0.35); hk.rotation.y = 0.5; g.add(hk); }
 
   // ---------------- THE SAFE ----------------
-  const SX = 1.45, SZ = -3.05, SW = 2.15, SH = 2.45, SD = 1.5; // centre x, centre z, width, height, depth
+  const SX = 2.25, SZ = -3.15, SW = 2.15, SH = 2.45, SD = 1.5; // centre x, centre z, width, height, depth
   const steel = canvasMat('w2vaultSteel', 256, 256, (q, w, h) => { q.fillStyle = '#3a3f48'; q.fillRect(0, 0, w, h); blotch(q, w, h, 'rgba(10,12,18,A)', 1601, 26, 90, 0.5); blotch(q, w, h, 'rgba(140,150,168,A)', 1602, 18, 70, 0.28); speck(q, w, h, 1603, 500, 0.1); }, { roughness: 0.42, metalness: 0.78, normalStrength: 1.4, env: 1.25 });
   const steelDark = std('#2c3138', 0.48, 0.8, { envMapIntensity: 1.2 });
   const steelTrim = std('#4a505c', 0.34, 0.86, { envMapIntensity: 1.4 });
@@ -106,8 +106,11 @@ export function makeVault() {
   // small brass plate above the opening
   const plateB = box(0.5, 0.14, 0.04, std('#b8862c', 0.32, 0.88)); plateB.position.set(SX, y1 - 0.14, zFront + 0.07); safe.add(plateB);
 
-  // THE DOOR: hinged at the right edge, swung open toward the right-front
-  const door = grp(); const DR = 1.06;
+  // THE DOOR: hinged at the right edge of the frame, swung wide open toward the right-front.
+  // hingeG sits on the hinge line; the leaf (disc centred at x=-DR) hangs to the left when closed.
+  const DR = 1.06;
+  const hingeG = grp(); hingeG.position.set(SX + w2 + 0.02, y0 + SH / 2, zFront - 0.02); hingeG.rotation.y = 2.05;
+  const door = grp(); door.position.x = -DR; hingeG.add(door);
   const dSlab = cyl(DR, DR, 0.18, 40, steel); dSlab.rotation.x = Math.PI / 2; door.add(dSlab);
   const dRim = torus(DR - 0.04, 0.075, steelTrim, 10, 44); dRim.position.z = 0.1; door.add(dRim);
   const dRim2 = torus(DR - 0.04, 0.06, steelDark, 8, 40); dRim2.position.z = -0.1; door.add(dRim2);
@@ -131,11 +134,9 @@ export function makeVault() {
   // inner face of the door (visible when open): thickness ring + bolt-work
   const dInner = cyl(DR - 0.08, DR - 0.08, 0.03, 36, std('#262a32', 0.5, 0.7)); dInner.rotation.x = Math.PI / 2; dInner.position.z = -0.1; door.add(dInner);
   for (let i = 0; i < 4; i++) { const bar = box(DR * 1.5, 0.09, 0.05, steelTrim); bar.position.set(0, -0.5 + i * 0.33, -0.13); door.add(bar); }
-  // hinge barrel
-  const hng = cyl(0.11, 0.11, SH - 0.5, 14, steelTrim); hng.position.set(0.06, 0, 0); door.add(hng);
-  door.position.set(SX + w2 + 0.02, y0 + SH / 2, zFront - 0.02);
-  door.rotation.y = 1.12; // swung open toward camera-right
-  safe.add(door);
+  // hinge barrel on the hinge edge (right edge of the closed door)
+  const hng = cyl(0.11, 0.11, SH - 0.5, 14, steelTrim); hng.position.set(DR, 0, 0); door.add(hng);
+  safe.add(hingeG);
   // faint warm bounce from the inside of the open door
   g.add(safe);
   // two copper coins on the cellar floor (all that's left)
@@ -149,7 +150,7 @@ export function makeVault() {
   const lk = box(0.16, 0.18, 0.05, MAT.brass()); lk.position.set(0, 0.5, 0.35); chest.add(lk);
   chest.position.set(-1.72, 0, -3.25); chest.rotation.y = 0.22; g.add(chest);
   g.add(barrel(-4.55, 0, -0.6, { scale: 1.0 })); g.add(barrel(-4.3, 0, 0.3, { scale: 0.86 })); g.add(barrel(-4.35, 0.82, 0.12, { scale: 0.72 }));
-  g.add(barrel(4.4, 0, -3.7, { scale: 1.0 })); g.add(barrel(3.72, 0, -3.82, { scale: 0.84 })); g.add(crate(4.42, 0, 1.25, 0.82, { ry: -0.2, color: '#4e3a24' })); g.add(crate(4.5, 0.82, 1.2, 0.6, { ry: 0.3, color: '#4e3a24' }));
+  g.add(barrel(4.32, 0, -4.0, { scale: 1.0 })); g.add(barrel(4.72, 0, -3.05, { scale: 0.84 })); g.add(crate(4.42, 0, 1.25, 0.82, { ry: -0.2, color: '#4e3a24' })); g.add(crate(4.5, 0.82, 1.2, 0.6, { ry: 0.3, color: '#4e3a24' }));
   g.add(crate(-4.42, 0, 1.55, 0.86, { ry: 0.3, color: '#4e3a24' }));
   // burlap sack leaning by the crates
   const sack = sph(0.34, 14, 10, std('#9a8258', 0.95)); sack.scale.set(0.9, 1.15, 0.7); sack.position.set(3.42, 0.36, 1.42); g.add(sack); const sackTop = cyl(0.1, 0.16, 0.22, 10, std('#9a8258', 0.95)); sackTop.position.set(3.42, 0.76, 1.42); g.add(sackTop);

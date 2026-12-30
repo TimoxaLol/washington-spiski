@@ -53,42 +53,59 @@ export function makeCampExt() {
   const pathC = (() => { const [c, q] = cvs(256, 512); q.fillStyle = '#4a4034'; q.fillRect(0, 0, 256, 512); blotch(q, 256, 512, 'rgba(104,90,66,A)', 812, 36, 80, 0.5); blotch(q, 256, 512, 'rgba(22,20,18,A)', 813, 36, 80, 0.5); speck(q, 256, 512, 814, 700, 0.1); return c; })();
   const path = meshPlane(2.6, 7.5, pathC, { rough: 0.95 }); path.rotation.x = -Math.PI / 2; path.position.set(0.25, 0.015, -0.4); g.add(path);
 
-  // ---------------- big commander's tent (centre-left, behind the actor) ----------------
-  const TENT = { x: -0.15, z: -4.25, w: 1.95, len: 3.0, h: 2.85 };
+  // ---------------- big commander's tent (A-frame ridge tent, centre-left, behind the actor) ----------------
+  const TENT = { x: -0.25, z: -5.6, w: 1.45, len: 3.0, h: 2.55 };
   const tentMat = canvasMat('w2campCanvas', 512, 512, (q, w, h) => paintCanvasCloth(q, w, h, { tint: [186, 174, 148], seed: 861 }), { roughness: 0.92, normalStrength: 1.5, rx: 2, ry: 1 });
+  const tentSideMat = new THREE.MeshStandardMaterial({ map: tentMat.map, roughness: 0.92, side: THREE.DoubleSide });
+  const redCloth = std('#7c2228', 0.86), woodM = std('#3c2c1e', 0.8);
   const bigTent = grp(); const tw = TENT.w, tl = TENT.len, th = TENT.h;
   const slopeL = Math.hypot(tw, th), ang = Math.atan2(th, tw);
-  for (const sx of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(slopeL, tl), tentMat); pl.position.set(sx * tw / 2, th / 2, 0); pl.rotation.z = sx * (Math.PI / 2 - ang); pl.castShadow = true; pl.receiveShadow = true; bigTent.add(pl); }
+  for (const sx of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(slopeL, tl), tentSideMat); pl.position.set(sx * tw / 2, th / 2, 0); pl.rotation.z = sx * (Math.PI / 2 - ang); pl.castShadow = true; pl.receiveShadow = true; bigTent.add(pl); }
   const tri = new THREE.Shape(); tri.moveTo(-tw, 0); tri.lineTo(tw, 0); tri.lineTo(0, th); tri.closePath();
-  const backT = new THREE.Mesh(new THREE.ShapeGeometry(tri), tentMat); backT.position.z = -tl / 2; bigTent.add(backT);
-  const ridgePole = cyl(0.045, 0.05, tl + 0.9, 8, std('#3c2c1e', 0.8)); ridgePole.rotation.x = Math.PI / 2; ridgePole.position.set(0, th + 0.05, 0.1); bigTent.add(ridgePole);
-  for (const sx of [-1, 1]) { const pole = cyl(0.05, 0.06, th + 0.25, 8, std('#3c2c1e', 0.8)); pole.position.set(sx * (tw + 0.02), (th + 0.25) / 2, tl / 2 + 0.05); bigTent.add(pole); bigTent.add(pipe([sx * (tw + 0.02), th + 0.1, tl / 2 + 0.05], [sx * (tw + 1.2), 0.03, tl / 2 + 1.0], std('#b09a74', 0.9), 0.016)); }
-  // dark interior doorway with warm lantern glow & desk silhouette
-  const doorC = (() => { const [c, q] = cvs(256, 320); q.fillStyle = '#1a120e'; q.fillRect(0, 0, 256, 320); const gr = q.createRadialGradient(150, 190, 6, 140, 170, 190); gr.addColorStop(0, 'rgba(255,214,130,1)'); gr.addColorStop(0.32, 'rgba(255,150,60,0.85)'); gr.addColorStop(0.75, 'rgba(110,44,14,0.5)'); gr.addColorStop(1, 'rgba(20,10,6,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 320);
-    // desk silhouette + candle + papers on it
-    q.fillStyle = '#150d0a'; q.fillRect(24, 224, 208, 20); q.fillRect(44, 244, 18, 72); q.fillRect(196, 244, 18, 72);
-    q.fillStyle = '#f0e0b8'; q.beginPath(); q.moveTo(86, 222); q.lineTo(136, 214); q.lineTo(150, 222); q.lineTo(100, 228); q.closePath(); q.fill();
-    q.fillStyle = '#ffd98a'; q.beginPath(); q.ellipse(166, 200, 7, 16, 0, 0, 7); q.fill(); q.fillStyle = '#fff6d8'; q.beginPath(); q.ellipse(166, 202, 3, 9, 0, 0, 7); q.fill();
-    // hanging lantern from ridge
-    q.strokeStyle = '#150d0a'; q.lineWidth = 3; q.beginPath(); q.moveTo(78, 0); q.lineTo(78, 70); q.stroke(); q.fillStyle = '#1a1210'; q.fillRect(66, 70, 24, 8); q.fillStyle = '#ffcf7a'; q.beginPath(); q.ellipse(78, 90, 9, 13, 0, 0, 7); q.fill(); q.fillStyle = '#1a1210'; q.fillRect(64, 98, 28, 6);
-    return c; })();
-  const door = gplane(2.15, 2.62, doorC); door.position.set(0, 1.31, tl / 2 + 0.012); bigTent.add(door);
-  // tied-back front flaps (canvas triangles) on either side of the doorway
-  const flapM = new THREE.MeshStandardMaterial({ map: tentMat.map, roughness: 0.92, side: THREE.DoubleSide });
-  for (const sx of [-1, 1]) {
-    const shp = new THREE.Shape(); shp.moveTo(sx * tw, 0); shp.lineTo(sx * tw, th); shp.lineTo(sx * 0.82, 0.15); shp.closePath();
-    const fl = new THREE.Mesh(new THREE.ShapeGeometry(shp), flapM); fl.position.set(0, 0, tl / 2 + 0.03); fl.rotation.y = sx * -0.3; fl.castShadow = true; bigTent.add(fl);
-    const rop = torus(0.12, 0.03, std('#8a2a22', 0.8), 6, 12); rop.position.set(sx * (tw - 0.25), 1.05, tl / 2 + 0.14); rop.rotation.x = 0.4; bigTent.add(rop);
+  const backT = new THREE.Mesh(new THREE.ShapeGeometry(tri), tentSideMat); backT.position.z = -tl / 2; bigTent.add(backT);
+  const frontT = new THREE.Mesh(new THREE.ShapeGeometry(tri), tentSideMat); frontT.position.z = tl / 2 + 0.005; bigTent.add(frontT);
+  // ridge pole resting on two upright poles + guy ropes with pegs
+  const ridgePole = cyl(0.045, 0.05, tl + 0.7, 8, woodM); ridgePole.rotation.x = Math.PI / 2; ridgePole.position.set(0, th + 0.07, 0); bigTent.add(ridgePole);
+  for (const sz of [-1, 1]) {
+    const up = cyl(0.05, 0.06, th + 0.08, 8, woodM); up.position.set(0, (th + 0.08) / 2, sz * (tl / 2 + 0.12)); bigTent.add(up);
+    const knob = sph(0.065, 8, 6, woodM); knob.position.set(0, th + 0.16, sz * (tl / 2 + 0.12)); bigTent.add(knob);
+    for (const sx of [-1, 1]) {
+      bigTent.add(pipe([sx * tw, 0.24, sz * tl / 2], [sx * (tw + 0.95), 0.03, sz * (tl / 2 + 0.85)], std('#b09a74', 0.9), 0.014));
+      const peg = cyl(0.025, 0.03, 0.2, 6, woodM); peg.position.set(sx * (tw + 0.95), 0.08, sz * (tl / 2 + 0.85)); peg.rotation.x = sx * 0.35; bigTent.add(peg);
+    }
   }
-  // valance strip and red trim
-  const val = box(tw * 2 + 0.1, 0.24, 0.05, std('#7c2228', 0.86)); val.position.set(0, th - 0.1, tl / 2 + 0.04); bigTent.add(val);
-  // small banner pole beside tent
-  const bpole = cyl(0.03, 0.035, 2.2, 8, std('#3c2c1e', 0.8)); bpole.position.set(tw + 0.62, 1.1, tl / 2 + 0.42); bigTent.add(bpole);
+  // triangular doorway (dark interior with warm lantern glow, desk & candle) — mapped onto the gable triangle
+  const doorC = (() => { const [c, q] = cvs(256, 384); q.fillStyle = '#1a120e'; q.fillRect(0, 0, 256, 384); const gr = q.createRadialGradient(140, 250, 6, 132, 232, 210); gr.addColorStop(0, 'rgba(255,214,130,1)'); gr.addColorStop(0.32, 'rgba(255,150,60,0.85)'); gr.addColorStop(0.72, 'rgba(110,44,14,0.5)'); gr.addColorStop(1, 'rgba(20,10,6,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 384);
+    // desk silhouette + candle + papers on it
+    q.fillStyle = '#150d0a'; q.fillRect(30, 300, 196, 18); q.fillRect(48, 318, 16, 66); q.fillRect(192, 318, 16, 66);
+    q.fillStyle = '#f0e0b8'; q.beginPath(); q.moveTo(86, 298); q.lineTo(134, 290); q.lineTo(148, 298); q.lineTo(100, 304); q.closePath(); q.fill();
+    q.fillStyle = '#ffd98a'; q.beginPath(); q.ellipse(164, 274, 7, 16, 0, 0, 7); q.fill(); q.fillStyle = '#fff6d8'; q.beginPath(); q.ellipse(164, 276, 3, 9, 0, 0, 7); q.fill();
+    // hanging lantern from ridge
+    q.strokeStyle = '#150d0a'; q.lineWidth = 3; q.beginPath(); q.moveTo(92, 0); q.lineTo(92, 88); q.stroke(); q.fillStyle = '#1a1210'; q.fillRect(80, 88, 24, 8); q.fillStyle = '#ffcf7a'; q.beginPath(); q.ellipse(92, 108, 9, 13, 0, 0, 7); q.fill(); q.fillStyle = '#1a1210'; q.fillRect(78, 116, 28, 6);
+    return c; })();
+  const dW = 0.54, dH = 1.72;
+  const dShape = new THREE.Shape(); dShape.moveTo(-dW, 0); dShape.lineTo(dW, 0); dShape.lineTo(0, dH); dShape.closePath();
+  const dGeo = new THREE.ShapeGeometry(dShape); const dPos = dGeo.attributes.position, dUv = dGeo.attributes.uv;
+  for (let i = 0; i < dPos.count; i++) dUv.setXY(i, (dPos.getX(i) + dW) / (2 * dW), dPos.getY(i) / dH);
+  dUv.needsUpdate = true;
+  const door = new THREE.Mesh(dGeo, new THREE.MeshBasicMaterial({ map: mkTex(doorC, { repeat: false }), toneMapped: false }));
+  door.position.set(0, 0.02, tl / 2 + 0.03); bigTent.add(door);
+  // red trim flush along the gable slopes and doorway edges (no floating beam)
+  const dl = Math.hypot(dW, dH), da = Math.atan2(dH, dW);
+  for (const sx of [-1, 1]) {
+    const gt = box(slopeL + 0.05, 0.075, 0.035, redCloth); gt.position.set(sx * tw / 2, th / 2 + 0.01, tl / 2 + 0.045); gt.rotation.z = -sx * ang; bigTent.add(gt);
+    const dt = box(dl + 0.04, 0.055, 0.03, redCloth); dt.position.set(sx * dW / 2, 0.02 + dH / 2, tl / 2 + 0.055); dt.rotation.z = -sx * da; bigTent.add(dt);
+  }
+  // small banner pole right of the tent (clear of the actors), flag hangs toward the tent
+  const bpx = tw + 0.42, bpz = tl / 2 + 0.16;
+  const bpole = cyl(0.03, 0.035, 2.35, 8, woodM); bpole.position.set(bpx, 1.175, bpz); bigTent.add(bpole);
+  const bfin = sph(0.045, 8, 6, MAT.brass()); bfin.position.set(bpx, 2.37, bpz); bigTent.add(bfin);
   const bC = (() => { const [c, q] = cvs(192, 128); q.fillStyle = '#22345e'; q.fillRect(0, 0, 192, 128); q.fillStyle = '#fff6e0'; for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2, x = 96 + Math.cos(a) * 38, y = 66 + Math.sin(a) * 38; q.beginPath(); q.arc(x, y, 5, 0, 7); q.fill(); } q.strokeStyle = '#c9a24a'; q.lineWidth = 6; q.strokeRect(4, 4, 184, 120); return c; })();
-  const bn = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.6), new THREE.MeshStandardMaterial({ map: mkTex(bC, { repeat: false }), roughness: 0.86, side: THREE.DoubleSide })); bn.position.set(tw + 1.08, 1.86, tl / 2 + 0.42); bn.rotation.y = 0.25; bigTent.add(bn);
+  const bn = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.52), new THREE.MeshStandardMaterial({ map: mkTex(bC, { repeat: false }), roughness: 0.86, side: THREE.DoubleSide }));
+  bn.geometry.translate(-0.39, 0, 0); bn.position.set(bpx - 0.02, 1.94, bpz); bn.rotation.y = -0.25; bigTent.add(bn);
   bigTent.position.set(TENT.x, 0, TENT.z); g.add(bigTent);
-  // warm lantern glow sprite at the doorway + hanging lantern prop
-  const glowWarm = gplane(2.4, 2.4, paintGlowRadial('warm'), { transparent: true }); glowWarm.material.depthWrite = false; glowWarm.position.set(TENT.x + 0.25, 1.5, TENT.z + tl / 2 + 0.2); g.add(glowWarm);
+  // warm lantern glow sprite at the doorway
+  const glowWarm = gplane(2.0, 2.0, paintGlowRadial('warm'), { transparent: true }); glowWarm.material.depthWrite = false; glowWarm.position.set(TENT.x, 1.15, TENT.z + tl / 2 + 0.14); g.add(glowWarm);
 
   // ---------------- distant tents, pines, sentries ----------------
   g.add(ridgeTent(-5.1, -6.8, { w: 1.55, len: 2.5, h: 2.1, tint: [176, 164, 140], glow: true, ry: 0.35 }));
@@ -132,7 +149,12 @@ export function makeCampExt() {
   const ember2 = cone(0.16, 0.45, 7, basic('#ffa634')); ember2.position.set(-5.1, 0.24, -5.35); g.add(ember2);
 
   // ---------------- props: stacked muskets, barrels, crates, wagon, rocks, bushes ----------------
-  for (let i = 0; i < 4; i++) { const m = grp(); const st = box(0.055, 1.2, 0.055, std('#5a3a20', 0.72)); st.position.y = 0.6; m.add(st); const b = cyl(0.016, 0.016, 0.5, 6, MAT.iron()); b.position.y = 1.45; m.add(b); const bay = cone(0.014, 0.2, 6, std('#c8ccd4', 0.3, 0.9)); bay.position.y = 1.8; m.add(bay); m.position.set(1.55 + i * 0.13, 0.02, -3.55 + (i % 2) * 0.08); m.rotation.z = 0.12 + i * 0.03; g.add(m); }
+  // stacked muskets in a leaning rack beside the tent (clear of the canvas slope)
+  const rack = grp(); const rkM = std('#3c2c1e', 0.8);
+  for (const dx of [-0.16, 0.16]) { const p = cyl(0.025, 0.03, 1.05, 6, rkM); p.position.set(dx, 0.52, 0.14); rack.add(p); }
+  const rbar = box(0.46, 0.05, 0.05, rkM); rbar.position.set(0, 0.98, 0.14); rack.add(rbar);
+  for (let i = 0; i < 4; i++) { const m = grp(); const st = box(0.055, 1.2, 0.055, std('#5a3a20', 0.72)); st.position.y = 0.6; m.add(st); const b = cyl(0.016, 0.016, 0.5, 6, MAT.iron()); b.position.y = 1.45; m.add(b); const bay = cone(0.014, 0.2, 6, std('#c8ccd4', 0.3, 0.9)); bay.position.y = 1.8; m.add(bay); m.position.set(-0.15 + i * 0.1, 0.02, 0.05 - (i % 2) * 0.05); m.rotation.z = 0.1 + i * 0.03; rack.add(m); }
+  rack.position.set(2.05, 0, -4.55); g.add(rack);
   g.add(barrel(-2.6, 0, -3.4, { scale: 0.95, color: '#5a3e26' })); g.add(barrel(-3.25, 0, -3.25, { scale: 0.82, color: '#5a3e26' })); g.add(crate(4.25, 0, -2.6, 0.8, { ry: -0.25, color: '#5a3e26' })); g.add(crate(4.35, 0.8, -2.55, 0.56, { ry: 0.3, color: '#5a3e26' }));
   g.add(crate(-2.15, 0, -2.55, 0.62, { ry: 0.2, color: '#5a3e26' }));
   // drum near the fire
@@ -150,7 +172,7 @@ export function makeCampExt() {
   const bushM = std('#1c342e', 0.95), bushM2 = std('#264238', 0.95);
   for (const [x, z, s] of [[-3.2, 0.7, 0.65], [-2.85, 0.45, 0.45], [3.4, 0.9, 0.7], [3.0, 0.6, 0.48], [-4.6, -0.6, 0.8], [4.8, -0.8, 0.85]]) { const b = sph(s, 11, 8, r() > 0.5 ? bushM : bushM2); b.position.set(x, s * 0.55, z); b.scale.y = 0.8; g.add(b); }
   const tuftM = std('#263e32', 0.95), tuftM2 = std('#324f3c', 0.95);
-  for (let i = 0; i < 60; i++) { const side = i % 2 ? 1 : -1; const x = side * (2.0 + r() * 4.2), z = -2.2 + r() * 6.4; const h = 0.22 + r() * 0.3; for (let k = 0; k < 3; k++) { const bl = cone(0.045, h, 5, k % 2 ? tuftM : tuftM2); bl.position.set(x + (k - 1) * 0.07, h / 2, z + (r() - 0.5) * 0.1); bl.rotation.z = (k - 1) * 0.3; g.add(bl); } }
+  for (let i = 0; i < 34; i++) { const side = i % 2 ? 1 : -1; const x = side * (2.4 + r() * 3.8), z = -1.8 + r() * 5.6; const h = 0.12 + r() * 0.12; for (let k = 0; k < 3; k++) { const bl = cone(0.02, h, 5, k % 2 ? tuftM : tuftM2); bl.position.set(x + (k - 1) * 0.05, h / 2, z + (r() - 0.5) * 0.1); bl.rotation.z = (k - 1) * 0.35; g.add(bl); } }
   // a dark framing pine branch top-left & top-right (foreground depth)
   for (const [x, z, s, fl] of [[-4.5, 1.2, 1.25, 1], [4.6, 1.0, 1.2, -1]]) { const tr = cyl(0.16 * s, 0.24 * s, 4.6 * s, 8, std('#2a2018', 0.92)); tr.position.set(x, 2.3 * s, z); tr.rotation.z = fl * 0.05; g.add(tr); for (const [dx, dy, dz, rr] of [[fl * 0.2, 4.9, 0, 1.5], [fl * 1.3, 4.4, 0.2, 1.15], [-fl * 0.7, 4.7, 0.3, 1.2]]) { const b = sph(rr * s, 12, 9, std('#16282c', 0.95)); b.position.set(x + dx * s, dy * s, z + dz * s); b.scale.y = 0.82; g.add(b); } }
 

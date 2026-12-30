@@ -4,7 +4,7 @@
 import * as THREE from './lib/three.module.js';
 import { cvs, mkTex, rng, canvasMat, std, basic, gplane, meshPlane, blotch, speck, grp, box, cyl, sph, torus, cone, plane, STR, FONT } from './diorama.js';
 import { paintPlanks, paintWood, paintDamask, paintCarpet, paintUnionJack, paintPortrait, paintWindowDusk, paintMap, paintList } from './diorama.js';
-import { candelabra, candlestick, bottle, plate, barrel, crate, candle, flicker, chair, sconce, MAT } from './props1776.js';
+import { candelabra, candlestick, bottle, plate, barrel, crate, candle, flicker, chair, sconce, quillInk, MAT } from './props1776.js';
 
 function paintDarkPanel(g, w, h) {
   g.fillStyle = '#2e1c12'; g.fillRect(0, 0, w, h);
@@ -135,9 +135,9 @@ export function makeBrit() {
   for (const [x, z, col] of [[-0.55, 0.12, '#b22a2a'], [-0.35, 0.04, '#b22a2a'], [-0.15, 0.16, '#b22a2a'], [0.05, -0.04, '#b22a2a'], [0.25, 0.1, '#b22a2a'], [-0.42, 0.24, '#2a4a8a'], [0.12, 0.26, '#2a4a8a']]) { const b = cyl(0.032, 0.042, 0.11, 8, std(col, 0.6)); b.position.set(x, topY + 0.06, TZ + z); mk.add(b); const hd = sph(0.036, 8, 6, std('#f0dcc0', 0.7)); hd.position.set(x, topY + 0.13, TZ + z); mk.add(hd); }
   g.add(mk);
   // 5-arm candelabra, candlestick, decanter + goblets, fruit plate, books, letters, spyglass, list
-  const cd = candelabra(1.2, topY, TZ - 0.28, 5, { h: 0.2 }); g.add(cd.grp);
+  const cd = candelabra(0.78, topY, TZ - 0.28, 5, { h: 0.2 }); g.add(cd.grp);
   const cs = candlestick(-1.85, topY, TZ + 0.26, { h: 0.22 }); g.add(cs.grp);
-  g.add(candelabra(-2.75, topY, TZ - 0.22, 1, { h: 0.18 }).grp);
+  const capCd = candelabra(-2.75, topY, TZ - 0.22, 1, { h: 0.18 }); g.add(capCd.grp);
   g.add(bottle(1.95, topY, TZ + 0.06, { scale: 1.15, color: 'clear', clear: true, label: '#d8c088' }));
   for (const [x, z] of [[1.68, 0.24], [2.22, 0.24]]) { const gl = cyl(0.05, 0.028, 0.12, 12, std('#cfe2e8', 0.06, 0.1, { envMapIntensity: 1.6, transparent: true, opacity: 0.45 })); gl.position.set(x, topY + 0.06, TZ + z); g.add(gl); const st = cyl(0.012, 0.02, 0.08, 8, std('#cfe2e8', 0.06, 0.1, { envMapIntensity: 1.6, transparent: true, opacity: 0.45 })); st.position.set(x, topY + 0.02, TZ + z); g.add(st); const base2 = cyl(0.042, 0.048, 0.012, 12, std('#cfe2e8', 0.06, 0.1, { envMapIntensity: 1.6, transparent: true, opacity: 0.45 })); base2.position.set(x, topY + 0.006, TZ + z); g.add(base2); }
   g.add(plate(2.62, topY, TZ - 0.14, { food: 'fruit', scale: 0.95 }));
@@ -145,8 +145,7 @@ export function makeBrit() {
   const listP = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.48), new THREE.MeshStandardMaterial({ map: mkTex(listC, { repeat: false }), roughness: 0.86, side: THREE.DoubleSide })); listP.rotation.x = -Math.PI / 2; listP.rotation.z = 0.22; listP.position.set(0.55, topY + 0.012, TZ + 0.3); g.add(listP);
   // rolled dispatch + quill + inkwell
   const roll = cyl(0.035, 0.035, 0.42, 10, std('#f0e4c4', 0.86)); roll.rotation.z = Math.PI / 2; roll.rotation.y = 0.4; roll.position.set(-1.35, topY + 0.04, TZ - 0.34); g.add(roll);
-  const ink = cyl(0.05, 0.06, 0.07, 12, std('#15151d', 0.2, 0.3, { envMapIntensity: 1.3 })); ink.position.set(0.92, topY + 0.035, TZ + 0.36); g.add(ink);
-  const qv = grp(); const qs = cyl(0.007, 0.011, 0.4, 6, std('#e8e0cc', 0.8)); qs.position.y = 0.2; qv.add(qs); const qf = sph(0.085, 10, 8, std('#f4efe2', 0.82)); qf.scale.set(0.38, 1.9, 0.1); qf.position.set(0.015, 0.38, 0); qv.add(qf); qv.position.set(0.95, topY + 0.07, TZ + 0.36); qv.rotation.z = -0.35; g.add(qv);
+  const qk = quillInk(0.92, topY, TZ + 0.36, { scale: 0.9, ry: -0.35 }); g.add(qk.grp);
 
   // chairs (left & right ends), small side table with globe? chest & crates
   g.add(chair(-3.2, -2.55, 1.25, { cushion: '#7a1e26' })); g.add(chair(3.2, -2.55, -1.25, { cushion: '#7a1e26' }));
@@ -156,12 +155,12 @@ export function makeBrit() {
 
   // chandelier (dark iron with candles) above table
   const chand = grp(); const ring = torus(0.6, 0.03, MAT.iron(), 8, 28); ring.rotation.x = Math.PI / 2; chand.add(ring);
-  const chain = cyl(0.018, 0.018, 1.2, 6, MAT.iron()); chain.position.y = 0.6; chand.add(chain);
+  const chain = cyl(0.018, 0.018, 1.15, 6, MAT.iron()); chain.position.y = 0.575; chand.add(chain);
   const chFl = [];
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const x = Math.cos(a) * 0.6, z = Math.sin(a) * 0.6; const cup = cyl(0.055, 0.03, 0.04, 10, goldTrim); cup.position.set(x, 0.045, z); chand.add(cup); const c = candle(x, 0.06, z, 0.17, 0.026, { flame: '#ffb040' }); chand.add(c.grp); chFl.push(c.flame); }
-  chand.position.set(-0.2, 2.95, TZ - 0.1); g.add(chand);
+  chand.position.set(-0.2, 2.68, TZ - 0.1); g.add(chand);
 
-  const flames = [...cd.flames, cs.flame, ...chFl, ...(cs.flame ? [cs.flame] : [])];
+  const flames = [...cd.flames, cs.flame, ...capCd.flames, ...chFl];
   const update = (sec) => { flicker(flames, sec, 0.14); chand.rotation.y = 0.02 * Math.sin(sec * 0.5); };
   update(0);
   return { group: g, update };

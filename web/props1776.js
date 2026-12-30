@@ -233,6 +233,55 @@ export function sconce(x, y, z, opt = {}) {
   }
   g.position.set(x, y, z); if (opt.ry) g.rotation.y = opt.ry; return { grp: g, flames };
 }
+// Inkwell with a feathered quill standing in it — the vane grows along the upper shaft (never a detached leaf).
+export function quillInk(x, y, z, opt = {}) {
+  const g = grp(); const s = opt.scale || 1;
+  const potM = std(opt.potCol || '#1c1e2a', 0.22, 0.25, { envMapIntensity: 1.25 });
+  const base = cyl(0.078 * s, 0.09 * s, 0.03 * s, 16, potM); base.position.y = 0.015 * s; g.add(base);
+  const body = cyl(0.064 * s, 0.082 * s, 0.085 * s, 16, potM); body.position.y = 0.07 * s; g.add(body);
+  const collar = torus(0.056 * s, 0.012 * s, M.brass(), 8, 18); collar.rotation.x = Math.PI / 2; collar.position.y = 0.114 * s; g.add(collar);
+  const inkTop = cyl(0.046 * s, 0.046 * s, 0.01 * s, 14, std('#0a0c14', 0.1, 0.2, { envMapIntensity: 1.4 })); inkTop.position.y = 0.115 * s; g.add(inkTop);
+  // quill: cream shaft rising out of the ink, feather vane attached along the upper shaft
+  const qv = grp(); const L = 0.40 * s;
+  const shaft = cyl(0.006 * s, 0.011 * s, L, 6, std('#e6dcc4', 0.8)); shaft.position.y = L / 2; qv.add(shaft);
+  const vaneM = std(opt.vaneCol || '#f4ecd8', 0.86, 0, { side: THREE.DoubleSide });
+  const vaneM2 = std(opt.vaneCol2 || '#e0d4b8', 0.88, 0, { side: THREE.DoubleSide });
+  const sh = new THREE.Shape();
+  sh.moveTo(0.004 * s, 0.14 * s);
+  sh.quadraticCurveTo(0.07 * s, 0.19 * s, 0.058 * s, 0.29 * s);
+  sh.quadraticCurveTo(0.036 * s, 0.365 * s, 0.006 * s, 0.405 * s);
+  sh.quadraticCurveTo(0.0, 0.35 * s, -0.026 * s, 0.29 * s);
+  sh.quadraticCurveTo(-0.036 * s, 0.21 * s, 0.004 * s, 0.14 * s);
+  const vane = new THREE.Mesh(new THREE.ShapeGeometry(sh), vaneM); vane.position.z = 0.002 * s; vane.castShadow = true; qv.add(vane);
+  const vane2 = vane.clone(); vane2.material = vaneM2; vane2.scale.set(0.7, 0.88, 1); vane2.position.set(-0.004 * s, 0.014 * s, -0.004 * s); qv.add(vane2);
+  const rib = cyl(0.004 * s, 0.006 * s, 0.26 * s, 5, std('#cfc2a4', 0.85)); rib.position.set(0.012 * s, 0.278 * s, 0.005 * s); rib.rotation.z = -0.07; qv.add(rib);
+  qv.position.set(0, 0.10 * s, 0); qv.rotation.z = -(opt.tilt ?? 0.34); qv.rotation.x = 0.16;
+  g.add(qv);
+  g.position.set(x, y, z); if (opt.ry) g.rotation.y = opt.ry;
+  return { grp: g, quill: qv };
+}
+// Crossed sabers hung on a wall (facing +z): curved blade + guard + grip + pommel, all attached to each other.
+export function crossedSabers(x, y, z, opt = {}) {
+  const g = grp(); const s = opt.scale || 1, bladeL = opt.len || 1.0, tilt = opt.tilt ?? 0.62, spread = opt.spread ?? 0.26;
+  const bladeM = std(opt.bladeCol || '#c8ccd8', 0.22, 0.92, { envMapIntensity: 1.2 });
+  const guardM = M.brass(), gripM = std(opt.gripCol || '#3a2a1c', 0.72);
+  for (const sx of [-1, 1]) {
+    const sb = grp();
+    const sh = new THREE.Shape();
+    sh.moveTo(-0.024, 0); sh.quadraticCurveTo(-0.07, bladeL * 0.55, -0.005, bladeL);
+    sh.lineTo(0.03, bladeL * 0.97); sh.quadraticCurveTo(0.01, bladeL * 0.5, 0.026, 0); sh.closePath();
+    const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: false, curveSegments: 10 }), bladeM);
+    blade.castShadow = true; blade.position.z = -0.009; sb.add(blade);
+    const guard = box(0.17, 0.032, 0.045, guardM); guard.position.y = -0.005; sb.add(guard);
+    const gball = sph(0.024, 8, 6, guardM); gball.position.set(0.09, -0.005, 0); sb.add(gball);
+    const grip = cyl(0.019, 0.022, 0.16, 8, gripM); grip.position.y = -0.085; sb.add(grip);
+    const pommel = sph(0.03, 8, 6, guardM); pommel.position.y = -0.175; sb.add(pommel);
+    sb.scale.setScalar(s); sb.rotation.z = sx * tilt;
+    sb.position.set(x + sx * spread * s, y - 0.30 * s, z);
+    g.add(sb);
+  }
+  return g;
+}
 export function flicker(flames, sec, amp = 0.16) {
   for (let i = 0; i < flames.length; i++) {
     const f = flames[i]; const a = 1 + amp * Math.sin(sec * (9.3 + i * 1.7) + i * 1.3) + amp * 0.55 * Math.sin(sec * (15.1 + i * 0.9) + i);

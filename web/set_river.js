@@ -4,7 +4,7 @@
 import * as THREE from './lib/three.module.js';
 import { cvs, mkTex, rng, canvasMat, std, basic, gplane, meshPlane, blotch, speck, grp, box, cyl, sph, torus, cone, plane, STR, FONT } from './diorama.js';
 import { paintPlanks, paintWood, paintSky, paintForestRidge, paintFarBank, paintWater, paintGrass, paintList, paintMap, wrapX } from './diorama.js';
-import { candlestick, lanternProp, candle, flicker, bottle, plate, MAT } from './props1776.js';
+import { candlestick, lanternProp, candle, flicker, bottle, plate, quillInk, MAT } from './props1776.js';
 
 function paintDuskWater(g, w, h) { paintWater(g, w, h); }
 
@@ -48,7 +48,8 @@ export function makeRiver() {
   boat.position.set(2.9, -0.58, -3.6); boat.rotation.y = 0.55; g.add(boat);
   // reeds at the water's edge
   const reedM = std('#3a4a2a', 0.92);
-  for (let i = 0; i < 26; i++) { const x = -5.5 + gr() * 11, z = -2.35 - gr() * 0.5; const h = 0.7 + gr() * 0.7; const rd = cone(0.03, h, 5, reedM); rd.position.set(x, h / 2 - 0.1, z); rd.rotation.z = (gr() - 0.5) * 0.25; g.add(rd); }
+  // reeds only at the far left/right of the water's edge (never in front of the actors)
+  for (let i = 0; i < 22; i++) { const side = i % 2 ? 1 : -1; const x = side * (2.9 + gr() * 2.7), z = -2.35 - gr() * 0.5; const h = 0.32 + gr() * 0.34; const rd = cone(0.02, h, 5, reedM); rd.position.set(x, h / 2 - 0.12, z); rd.rotation.z = (gr() - 0.5) * 0.3; g.add(rd); }
 
   // ---------------- near bluff ----------------
   const grassMat = canvasMat('w2riverGrass', 512, 512, (q, w, h) => paintGrass(q, w, h, { tint: [52, 66, 42], seed: 471 }), { roughness: 0.94, rx: 4, ry: 3, normalStrength: 1.8 });
@@ -83,8 +84,7 @@ export function makeRiver() {
   const spy = grp(); const sm = MAT.brass();
   const s1 = cyl(0.03, 0.035, 0.34, 12, sm); s1.rotation.z = Math.PI / 2; spy.add(s1); const s2 = cyl(0.024, 0.028, 0.26, 12, std('#3a2a1c', 0.4, 0.2)); s2.rotation.z = Math.PI / 2; s2.position.x = 0.28; spy.add(s2); const s3 = cyl(0.032, 0.032, 0.05, 12, sm); s3.rotation.z = Math.PI / 2; s3.position.x = 0.42; spy.add(s3);
   spy.position.set(0.92, topY + 0.036, TZ - 0.26); spy.rotation.y = 0.28; g.add(spy);
-  const ink = cyl(0.05, 0.06, 0.07, 12, std('#16161e', 0.2, 0.3, { envMapIntensity: 1.3 })); ink.position.set(-0.78, topY + 0.035, TZ + 0.28); g.add(ink);
-  const qv = grp(); const qs = cyl(0.007, 0.011, 0.4, 6, std('#e8e0cc', 0.8)); qs.position.y = 0.2; qv.add(qs); const qf = sph(0.085, 10, 8, std('#f4efe2', 0.82)); qf.scale.set(0.38, 1.9, 0.1); qf.position.set(0.015, 0.38, 0); qv.add(qf); qv.position.set(-0.75, topY + 0.07, TZ + 0.28); qv.rotation.z = -0.35; g.add(qv);
+  const qk = quillInk(-0.78, topY, TZ + 0.28, { scale: 0.9, ry: 0.4 }); g.add(qk.grp);
   g.add(bottle(1.58, topY, TZ + 0.2, { scale: 1.0, color: 'green' }));
 
   // ---------------- foreground trees, rocks, bushes (frame the vista; kept at the sides) ----------------
